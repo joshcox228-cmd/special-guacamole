@@ -5,8 +5,8 @@ SPY buy-and-hold after costs. It is a research tool only: it places no trades.
 
 ## Result so far
 
-14 strategies tested (7 ETF rotation rules, 7 stock-selection rules). None passed.
-See `results.csv`, `stock_results.csv` and `journal.jsonl`.
+18 strategies tested (7 ETF rotation rules, 7 stock-selection rules, 4 swing rules). None passed.
+See `results.csv`, `stock_results.csv`, `swing_results.csv` and `journal.jsonl`.
 
 ## Pass criteria
 
@@ -26,6 +26,7 @@ A strategy passes only if it does all three:
 | `universe.py` | Rebuilds S&P 500 membership through time from FMP's change log. |
 | `fetch_stocks.py`, `fetch_fund.py` | Download stock prices, statements, market caps and sectors from FMP. |
 | `stock_lab.py` | Stock-selection strategies on point-in-time index members (2017 onward, holdout from 2022). |
+| `fetch_swing.py`, `swing_lab.py` | Volume and earnings-surprise data, and four monthly swing rules (mean reversion, earnings drift, volatility contraction, volume accumulation). |
 | `journal.jsonl` | One line per strategy ever run. Never delete entries: the count sets the pass bar. |
 
 ## Running it
@@ -34,6 +35,7 @@ A strategy passes only if it does all three:
 pip install pandas numpy scipy
 python fetch_data.py && python lab.py
 python universe.py && python fetch_stocks.py && python fetch_fund.py && python stock_lab.py
+python fetch_swing.py && python swing_lab.py
 ```
 
 The FMP scripts expect the API key to be supplied by the environment's network proxy
