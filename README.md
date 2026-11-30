@@ -69,16 +69,19 @@ What this shows, and what it does not:
 
     pip install -r requirements.txt
     python run.py signals                                   # targets for every part
-    python run.py signals --holdings "SPY:5,QQQ:4,XLE:37,XLB:44,IBIT:56" --cash 6300
+    python run.py signals --holdings "SPY:10,QQQ:6,XLE:50,IBIT:80" --cash 9000
                                                             # exact trades from what you hold
+    python run.py signals --holdings "..." --cash N --side "AAPL:2" --reserve 500
+                                                            # same, with a long-term pot left out of the plan
     python run.py signals --holdings "..." --cash N --rebalance   # line everything up with the targets
     python run.py backtest                                  # full history, chart and tables in outputs/
     python run.py backtest --ml                             # add the ML model for comparison
     python run.py portfolio                                 # check holdings against written sell rules
     python -m pytest
 
-`--side` lists positions held outside the plan; they are left alone and paid for out of
-the plan's spare cash. Prices come from Yahoo Finance and are cached in `data/`.
+`--side` lists long-term positions kept outside the plan (and `--reserve` any cash set
+aside for them). They are never traded, and the plan runs on the rest of the account.
+Prices come from Yahoo Finance and are cached in `data/`.
 
 ## Checking your own portfolio
 

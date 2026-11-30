@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Usage:
-    python run.py signals [--account N] [--holdings "SPY:8,XLE:61"] [--cash N] [--side "GLD:3"] [--rebalance]
+    python run.py signals [--account N] [--holdings "SPY:8,XLE:61"] [--cash N] [--side "AAPL:2"] [--reserve N] [--rebalance]
                                           what to hold right now, and the trades to get there
     python run.py backtest [--refresh] [--offset N] [--ml]   replay the strategy through history
     python run.py portfolio [--file portfolio.csv]           check holdings against written sell rules
@@ -155,7 +155,7 @@ def latest_price(ticker: str) -> float:
 
 
 def run_signals(cfg: Config, with_ml: bool, account: float | None, holdings: dict[str, float],
-                cash: float | None, side: dict[str, float], rebalance: bool = False) -> None:
+                cash: float | None, side: dict[str, float], rebalance: bool = False, reserve: float = 0.0) -> None:
     prices, wide = prepare(cfg, refresh=True)
     today, previous = prices.index[-1], prices.index[-2]
     print(f"\nPLAN CHECK as of the close on {today.date()}")
@@ -229,6 +229,8 @@ def run_signals(cfg: Config, with_ml: bool, account: float | None, holdings: dic
         account = sum(px[t] * n for t, n in holdings.items()) + side_value + (cash or 0.0)
     acting = bool(changed) or review
     if account:
+        whole = account
+        account = whole - side_value - reserve       # the plan runs on everything outside the long-term pot
         frozen: set[str] = set()
         if holdings and not rebalance:
             print()
@@ -252,14 +254,18 @@ def run_signals(cfg: Config, with_ml: bool, account: float | None, holdings: dic
         book = plan.orders(weights, px, account, holdings, cash_ticker=cfg.cash, frozen=frozen,
                            min_trade=0.005 if rebalance else 0.02)
         book = book[(book["target"] > 0) | (book["held"] > 0)]
-        print(f"\nAccount {account:,.0f}" + (f" (includes side bets left alone: "
-              f"{', '.join(f'{t} {n:g}' for t, n in side.items())}, worth {side_value:,.0f})" if side else ""))
+        if side or reserve:
+            pot = ", ".join(f"{t} {n:g}" for t, n in side.items()) or "no positions yet"
+            print(f"\nWhole account {whole:,.0f}. Long-term pot kept outside the plan: {pot}, worth {side_value:,.0f}"
+                  + (f", plus {reserve:,.0f} of cash set aside for it" if reserve else "") + f". The plan runs on {account:,.0f}.")
+        else:
+            print(f"\nAccount {account:,.0f}")
         out = pd.DataFrame({"price": book["price"].map("{:,.2f}".format), "target shares": book["target"].astype(int),
                             "held": book["held"].map("{:g}".format),
                             "TRADE": book["trade"].map(lambda v: "-" if v == 0 else f"{'BUY' if v > 0 else 'SELL'} {abs(v):g}"),
                             "value after": book["value"].map("{:,.0f}".format)})
         print(out.to_string())
-        left = account - side_value - book["value"].sum()
+        left = account - book["value"].sum()
         print(f"   {'Cash after trades' if left >= 0 else 'BORROWED after trades'}: {abs(left):,.0f}")
         if holdings:
             acting = bool((book["trade"] != 0).any())
@@ -348,7 +354,9 @@ def main() -> None:
     s.add_argument("--account", type=float, help="account value, to print share counts")
     s.add_argument("--holdings", help='plan holdings as "SPY:8,XLE:61,XLB:73"; gives exact trades')
     s.add_argument("--cash", type=float, help="cash balance (negative if borrowed), used with --holdings")
-    s.add_argument("--side", help='positions held outside the plan, e.g. "GLD:3"; they are left alone')
+    s.add_argument("--side", help='long-term positions kept outside the plan, e.g. "AAPL:2,MSFT:1.5"; '
+                                  'they are never traded and the plan runs on the rest of the account')
+    s.add_argument("--reserve", type=float, default=0.0, help="cash set aside for the long-term pot, also kept out of the plan")
     s.add_argument("--rebalance", action="store_true", help="line every holding up with its target today")
     for p in (b, s):
         p.add_argument("--ml", action="store_true", help="also run the ML model for comparison")
@@ -360,7 +368,7 @@ def main() -> None:
         run_backtest(Config(offset=args.offset), args.refresh, args.random, args.ml)
     elif args.command == "signals":
         run_signals(Config(), args.ml, args.account, parse_positions(args.holdings), args.cash,
-                    parse_positions(args.side), args.rebalance)
+                    parse_positions(args.side), args.rebalance, args.reserve)
     else:
         run_portfolio(args.file, Config())
 
