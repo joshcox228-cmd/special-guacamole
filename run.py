@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Usage:
-    python run.py signals [--account N] [--holdings "SPY:8,XLE:61"] [--cash N] [--side "AAPL:2"] [--reserve N] [--rebalance]
+    python run.py signals [--account N] [--holdings "SPY:10,XLE:50"] [--cash N] [--side "AAPL:2"] [--reserve N] [--rebalance]
                                           what to hold right now, and the trades to get there
     python run.py backtest [--refresh] [--offset N] [--ml]   replay the strategy through history
     python run.py portfolio [--file portfolio.csv]           check holdings against written sell rules
@@ -140,7 +140,7 @@ def run_backtest(cfg: Config, refresh: bool, n_random: int, with_ml: bool) -> No
 
 
 def parse_positions(text: str | None) -> dict[str, float]:
-    """'SPY:8, XLE:61' -> {'SPY': 8.0, 'XLE': 61.0}"""
+    """'SPY:10, XLE:50' -> {'SPY': 10.0, 'XLE': 50.0}"""
     out = {}
     for item in (text or "").replace(";", ",").split(","):
         if item.strip():
@@ -352,7 +352,7 @@ def main() -> None:
     b.add_argument("--random", type=int, default=200, help="random portfolios to compare against")
     s = sub.add_parser("signals")
     s.add_argument("--account", type=float, help="account value, to print share counts")
-    s.add_argument("--holdings", help='plan holdings as "SPY:8,XLE:61,XLB:73"; gives exact trades')
+    s.add_argument("--holdings", help='plan holdings as "SPY:10,XLE:50,XLB:40"; gives exact trades')
     s.add_argument("--cash", type=float, help="cash balance (negative if borrowed), used with --holdings")
     s.add_argument("--side", help='long-term positions kept outside the plan, e.g. "AAPL:2,MSFT:1.5"; '
                                   'they are never traded and the plan runs on the rest of the account')

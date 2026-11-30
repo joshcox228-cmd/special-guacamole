@@ -42,14 +42,14 @@ def test_rule_borrowing_shows_as_negative_cash():
 
 
 def test_orders_round_to_the_nearest_share_and_skip_tiny_changes():
-    w = pd.Series({"SPY": 0.315, "XLE": 0.20, "SHY": 0.485})
-    prices = pd.Series({"SPY": 726.0, "XLE": 62.0, "SHY": 81.6})
-    o = plan.orders(w, prices, 18_975, {"SPY": 13, "XLE": 61})
-    assert o.loc["SPY", "target"] == 8 and o.loc["SPY", "trade"] == -5
-    assert o.loc["XLE", "target"] == 61 and o.loc["XLE", "trade"] == 0
+    w = pd.Series({"SPY": 0.33, "XLE": 0.24, "SHY": 0.43})
+    prices = pd.Series({"SPY": 700.0, "XLE": 60.0, "SHY": 80.0})
+    o = plan.orders(w, prices, 50_000, {"SPY": 30, "XLE": 200})
+    assert o.loc["SPY", "target"] == 24 and o.loc["SPY", "trade"] == -6   # 23.57 shares rounds up to 24
+    assert o.loc["XLE", "target"] == 200 and o.loc["XLE", "trade"] == 0
     assert "SHY" not in o.index                                       # spare money stays as cash
-    o2 = plan.orders(w, prices, 19_300, {"SPY": 8, "XLE": 61})       # account drifted up a little
-    assert (o2["trade"] == 0).all()
+    o2 = plan.orders(w, prices, 51_000, {"SPY": 24, "XLE": 200})     # account drifted up a little
+    assert o2.loc["XLE", "target"] == 204 and (o2["trade"] == 0).all()   # 4 more shares is too small to bother with
 
 
 def test_a_holding_the_plan_no_longer_wants_is_sold_in_full():
@@ -71,7 +71,7 @@ def test_review_calendar():
 def test_frozen_positions_are_left_alone():
     w = pd.Series({"SPY": 0.30, "XLE": 0.10, "SHY": 0.60})
     prices = pd.Series({"SPY": 700.0, "XLE": 60.0})
-    o = plan.orders(w, prices, 20_000, {"SPY": 14, "XLE": 61}, frozen={"XLE"})
+    o = plan.orders(w, prices, 20_000, {"SPY": 14, "XLE": 60}, frozen={"XLE"})
     assert o.loc["XLE", "trade"] == 0 and o.loc["SPY", "trade"] == -5        # 8.57 shares rounds to 9
 
 
