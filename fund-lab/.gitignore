@@ -1,0 +1,6 @@
+__pycache__/
+# Downloaded market data is not stored here; re-create it with the fetch scripts.
+data/prices.csv
+data/daily_returns.csv
+data/stock_daily_returns.csv
+data/stocks/
