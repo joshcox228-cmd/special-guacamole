@@ -142,6 +142,31 @@ The same rule with a different memory (return a year after costs, and the worst 
 - **Never cutting below 1x** earned 0.4 points more on SPY with a far worse worst year
   (-40% against -28%), and on QQQ it lost 2.6 points a year and fell 83%.
 
+### Relaxing the rule a little (`relax_test.py`)
+
+Could a gentler version get back in slightly sooner without giving anything up? Seven
+versions were fixed in advance; the two "only above the 200-day average" versions were added afterwards.
+
+| Version | SPY 1994-2026 | Worst drop | QQQ 2000-2026 | Worst drop | S&P index 1961-1993 | Changes a year (SPY) |
+|---|---|---|---|---|---|---|
+| 20 days (the plan) | 13.0% | -59% | 13.8% | -53% | 4.9% | 36 |
+| 15 days | 12.7% | -59% | 14.2% | -56% | 4.6% | 44 |
+| Average of 20 and 10 days | 13.2% | -57% | 13.5% | -56% | 4.6% | 47 |
+| Calmer of 20 and 10 days | 13.3% | -61% | 14.0% | -61% | 4.2% | 46 |
+| Exponentially weighted, half-life 7 days | 12.7% | -55% | 13.1% | -52% | 4.3% | 49 |
+| Exponentially weighted, half-life 5 days | 12.7% | -56% | 13.1% | -55% | 4.5% | 66 |
+| Average absolute move, 20 days | 13.1% | -58% | 14.4% | -51% | 4.8% | 45 |
+| 20 days, stepping up at 0.05 instead of 0.10 | 13.2% | -59% | 14.0% | -56% | 4.9% | 47 |
+| Calmer of 20 and 10 days, only above the 200-day average | 13.2% | -60% | 14.1% | -53% | 4.6% | 43 |
+| Average of 20 and 10 days, only above the 200-day average | 12.9% | -59% | 13.7% | -53% | 4.8% | 45 |
+
+Nothing is reliably better: every difference in return is within a few tenths of a point a
+year and changes sign between periods. The version that recovers the most rebound (the
+calmer of 20 and 10 days: 24 points missed across SPY's 15 storms instead of 32) has deeper
+worst drops, a worse worst year (-32% against -28% on SPY), was behind in 1961-1993 and in
+2000-2002, and makes more changes. Stepping up at 0.05 is the only version that matches the
+plan almost everywhere, and it only brings the first step forward by a few days.
+
 ## Limits
 
 - Stock results before 2020 are still flattered, because many companies that vanished
@@ -172,6 +197,7 @@ The same rule with a different memory (return a year after costs, and the worst 
     python brainstorm_qqq.py             # the managed approach on the Nasdaq-100
     python macd_setup.py                 # a MACD / moving-average / RSI setup, last five years
     python reentry_test.py               # does the managed rule miss rebounds; faster ways back in
+    python relax_test.py                 # gentler versions of the managed rule
     FMP_API_KEY=... python smallcap_data.py   # small-company prices, insider purchases, earnings
     python smallcap_study.py             # insider buying and earnings surprises in small companies
     python -m pytest -q                  # simulator checks

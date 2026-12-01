@@ -37,13 +37,16 @@ def estimators(prices: pd.Series) -> dict[str, pd.Series]:
     }
 
 
-def levels(prices: pd.Series, vol: pd.Series, dip: bool = True, floor: float = 0.0) -> tuple[pd.Series, pd.Series]:
+def levels(prices: pd.Series, vol: pd.Series, dip: bool = True, floor: float = 0.0,
+           band_up: float | None = None) -> tuple[pd.Series, pd.Series]:
     """(exposure including the dip boost, base level before the boost), using the plan's 0.10 band.
-    `floor` is the least the rule may hold once it has enough history to measure anything."""
+    `floor` is the least the rule may hold once it has enough history to measure anything.
+    `band_up` sets a smaller band for moving up only (the plan uses the same band both ways)."""
     wanted = (CFG.target_vol / vol).clip(lower=floor, upper=CFG.cap)
+    up = CFG.band if band_up is None else band_up
     base, cur = np.zeros(len(prices)), 0.0
     for i, w in enumerate(wanted.fillna(0.0).to_numpy()):
-        if abs(w - cur) > CFG.band:
+        if w - cur > up or cur - w > CFG.band:
             cur = w
         base[i] = cur
     boost = mg.dip_signal(prices, CFG).to_numpy() * CFG.dip_boost if dip else 0.0
