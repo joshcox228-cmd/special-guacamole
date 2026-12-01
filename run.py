@@ -103,8 +103,9 @@ def run_backtest(cfg: Config, refresh: bool, n_random: int, with_ml: bool) -> No
           f"{len(signal_dates)} reviews, one every {cfg.rebalance_every} trading days, {cfg.leverage:g}x on margin, "
           f"{cfg.cost_bps:g} bps per trade.")
     for m, share in plan.sleeves(cfg):
-        print(f"Managed {m.index} ({share:.0%} of the account): target swing {m.target_vol:.0%} a year, cap {m.cap:g}x, "
-              f"dip boost {m.dip_boost:g}x, average exposure {runs[m.index][1]['exposure'].reindex(index).mean():.2f}x.")
+        window = f"the calmer of {m.lookback} and {m.fast_lookback} days" if m.fast_lookback else f"{m.lookback} days"
+        print(f"Managed {m.index} ({share:.0%} of the account): target swing {m.target_vol:.0%} a year measured over {window}, "
+              f"cap {m.cap:g}x, dip boost {m.dip_boost:g}x, average exposure {runs[m.index][1]['exposure'].reindex(index).mean():.2f}x.")
     for fund, proxy, share in cfg.fixed:
         first = load_coin(proxy, prices.index).first_valid_index()
         print(f"Held {fund} ({share:.0%} of the account): tested on {proxy} prices, which start {first.date()}; "
@@ -172,8 +173,13 @@ def run_signals(cfg: Config, with_ml: bool, account: float | None, holdings: dic
             changed.append(m.index)
         parts = mg.split(now["exposure"])
         print(f"\n{n}) Managed {m.index} sleeve ({share:.0%} of the account)")
-        print(f"   Market swings over the last {m.lookback} days: {now['vol']:.1%} a year (target {m.target_vol:.0%}) "
-              f"-> the rule calls for {now['wanted']:.2f}x; holding {now['base']:.2f}x")
+        if m.fast_lookback:
+            print(f"   Market swings: {now['vol_long']:.1%} a year over the last {m.lookback} days, {now['vol_short']:.1%} over "
+                  f"the last {m.fast_lookback}. The rule uses the calmer one ({now['vol']:.1%}, target {m.target_vol:.0%}) "
+                  f"-> it calls for {now['wanted']:.2f}x; holding {now['base']:.2f}x")
+        else:
+            print(f"   Market swings over the last {m.lookback} days: {now['vol']:.1%} a year (target {m.target_vol:.0%}) "
+                  f"-> the rule calls for {now['wanted']:.2f}x; holding {now['base']:.2f}x")
         print(f"   Dip-buying boost: {'ON (+%.1fx)' % m.dip_boost if now['dip'] else 'off'}")
         print(f"   Exposure now {now['exposure']:.2f}x; previous day {before['exposure']:.2f}x -> "
               f"{'CHANGED' if moved else 'no change'}")

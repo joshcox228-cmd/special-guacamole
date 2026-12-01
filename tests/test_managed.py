@@ -69,3 +69,23 @@ def test_backtest_earns_exposure_times_return_minus_financing():
     last = out.iloc[-1]
     assert last["exposure"] == pytest.approx(2.0)
     assert last["ret"] == pytest.approx(2 * 0.001 - (0.03 + cfg.fund_cost) / 252)
+
+
+def test_a_second_shorter_window_gets_back_in_sooner_and_never_asks_for_less():
+    calm, storm = [0.004, -0.004] * 30, [0.04, -0.04] * 5            # sixty calm days, then ten wild ones
+    p = series(calm + storm + [0.004, -0.004] * 6)                   # ... then twelve calm days
+    slow = mg.exposure_path(p, mg.ManagedConfig(dip_boost=0.0))
+    fast = mg.exposure_path(p, mg.ManagedConfig(dip_boost=0.0, fast_lookback=10))
+    assert slow["exposure"].iloc[-1] < 0.6                           # the 20-day window still holds eight wild days
+    assert fast["exposure"].iloc[-1] == pytest.approx(2.0)           # the last ten days were calm
+    seen = slice(25, None)
+    assert (fast["wanted"].iloc[seen] >= slow["wanted"].iloc[seen] - 1e-12).all()
+    assert np.allclose(fast["vol"].iloc[seen], np.minimum(fast["vol_long"], fast["vol_short"]).iloc[seen])
+    assert fast["exposure"].iloc[70] < 0.6                           # on the last wild day it had cut just as far
+
+
+def test_the_shorter_window_does_not_peek_ahead():
+    rng = np.random.default_rng(11)
+    p = series(rng.normal(0.0003, 0.012, 500))
+    cfg = mg.ManagedConfig(fast_lookback=10)
+    pd.testing.assert_frame_equal(mg.exposure_path(p, cfg).iloc[:380], mg.exposure_path(p.iloc[:380], cfg))

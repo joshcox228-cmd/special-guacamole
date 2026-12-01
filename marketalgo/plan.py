@@ -17,7 +17,8 @@ from .managed import ManagedConfig, split
 
 def sleeves(cfg: Config) -> list[tuple[ManagedConfig, float]]:
     """The volatility-managed sleeves as (settings, share of the account)."""
-    return [(ManagedConfig(index=index, fund2x=fund2x), share) for index, fund2x, share in cfg.managed]
+    return [(ManagedConfig(index=index, fund2x=fund2x, fast_lookback=cfg.managed_fast_lookback), share)
+            for index, fund2x, share in cfg.managed]
 
 
 def account_weights(rule_weights: pd.Series, exposures: dict[str, float], cfg: Config) -> pd.Series:

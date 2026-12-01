@@ -107,3 +107,9 @@ def test_default_plan_has_a_held_bitcoin_slice():
     assert w.sum() == pytest.approx(1.0)
     assert w["IBIT"] == pytest.approx(0.10) and cfg.rule_weight == pytest.approx(0.30)
     assert w["SPY"] == pytest.approx(0.30 * 0.63) and w["XLE"] == pytest.approx(0.30 * 0.4)
+
+
+def test_every_sleeve_gets_the_plans_volatility_windows():
+    assert Config().managed_fast_lookback == 10
+    assert all(m.fast_lookback == 10 and m.lookback == 20 for m, _ in plan.sleeves(Config()))
+    assert all(m.fast_lookback == 0 for m, _ in plan.sleeves(Config(managed_fast_lookback=0)))

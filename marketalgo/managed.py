@@ -6,6 +6,10 @@ account's own swings stay near a chosen level. Exposure above 1x is held through
 
     exposure = target volatility / recent volatility      (capped, here at 2x)
 
+Recent volatility is measured over the last 20 trading days. If `fast_lookback` is set it is
+also measured over that shorter window and the calmer of the two readings is used, which
+brings the sleeve back in sooner once a storm has passed (and adds risk if it has not).
+
 Research and evidence: research/swing/README.md
 """
 
@@ -25,6 +29,7 @@ class ManagedConfig:
     fund2x: str = "SSO"          # 2x S&P 500 fund, used for exposure above 1x
     target_vol: float = 0.20     # aim for swings of about 20% a year
     lookback: int = 20           # measured over the last 20 trading days
+    fast_lookback: int = 0       # if set, also measure over this many days and use the calmer reading
     cap: float = 2.0             # never more than 2x
     band: float = 0.10           # ignore changes smaller than this, to avoid constant tinkering
     dip_boost: float = 0.5       # extra exposure while a dip-buying signal is on (0 turns it off)
@@ -62,8 +67,11 @@ def dip_signal(prices: pd.Series, cfg: ManagedConfig) -> pd.Series:
 
 def exposure_path(prices: pd.Series, cfg: ManagedConfig) -> pd.DataFrame:
     """Day by day: measured volatility, the exposure it calls for, the exposure actually held
-    after applying the no-trade band, whether the dip boost is on, and the total."""
-    vol = realized_vol(prices, cfg.lookback)
+    after applying the no-trade band, whether the dip boost is on, and the total.
+    `vol` is the reading the rule uses; `vol_long` and `vol_short` are the two it is taken from."""
+    vol_long = realized_vol(prices, cfg.lookback)
+    vol_short = realized_vol(prices, cfg.fast_lookback) if cfg.fast_lookback else vol_long * np.nan
+    vol = np.minimum(vol_long, vol_short) if cfg.fast_lookback else vol_long
     wanted = (cfg.target_vol / vol).clip(upper=cfg.cap)
     base, current = np.zeros(len(prices)), 0.0
     for i, w in enumerate(wanted.fillna(0.0).to_numpy()):
@@ -72,7 +80,8 @@ def exposure_path(prices: pd.Series, cfg: ManagedConfig) -> pd.DataFrame:
         base[i] = current
     dip = dip_signal(prices, cfg) if cfg.dip_boost else pd.Series(False, index=prices.index)
     total = np.minimum(base + cfg.dip_boost * dip.to_numpy(), cfg.cap)
-    return pd.DataFrame({"vol": vol, "wanted": wanted, "base": base, "dip": dip, "exposure": total}, index=prices.index)
+    return pd.DataFrame({"vol": vol, "wanted": wanted, "base": base, "dip": dip, "exposure": total,
+                         "vol_long": vol_long, "vol_short": vol_short}, index=prices.index)
 
 
 def split(exposure: float) -> dict[str, float]:

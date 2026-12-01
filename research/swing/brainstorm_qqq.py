@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from marketalgo import managed as mg
 pd.set_option("display.width", 250)
 px = fc.px; bill = px["^IRX"].ffill() / 100
-cfg = mg.ManagedConfig()
+cfg = mg.ManagedConfig(fast_lookback=int(sys.argv[1]) if len(sys.argv) > 1 else 0)   # e.g. "10" for the calmer of 20 and 10 days
 spy_m = mg.backtest(px["SPY"].dropna(), bill, cfg)["ret"]
 qqq_m = mg.backtest(px["QQQ"].dropna(), bill, cfg)["ret"]
 qqq_e = mg.backtest(px["QQQ"].dropna(), bill, cfg)["exposure"]

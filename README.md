@@ -5,8 +5,10 @@ The account is run in four parts.
 **Managed S&P 500 and managed Nasdaq-100 (30% each).** Hold more of the index when the
 market is calm and less when it is wild:
 
-    exposure = 20% / (annualised volatility of the last 20 days), capped at 2x
+    exposure = 20% / (annualised volatility), capped at 2x
 
+Volatility is read over the last 20 trading days and over the last 10, and the calmer of
+the two is used, so a sleeve gets back in sooner once a volatile spell has passed.
 Exposure up to 1x is held in the plain fund (SPY, QQQ); anything above 1x is held through
 the matching 2x fund (SSO, QLD), so there is no margin loan. Changes smaller than 0.1x are
 ignored. A **dip boost** adds 0.5x for a few days after a sharp drop while the index is
@@ -32,27 +34,36 @@ The three tested parts, 2003-01 to 2026-11, averaged over several starting days:
 
 | Portfolio | 2003-2014 | 2015-2026 | Whole period | Worst drawdown |
 |---|---|---|---|---|
-| Managed S&P + managed Nasdaq + fund rule, in thirds | 17.0% | 14.4% | 15.7% | -34% |
-| Managed S&P + fund rule, halves (earlier version) | 16.6% | 11.6% | 14.1% | -31% |
-| Managed S&P only | 13.8% | 15.2% | 14.5% | -46% |
-| Managed Nasdaq only | 17.2% | 19.4% | 18.3% | -40% |
+| Managed S&P + managed Nasdaq + fund rule, in thirds | 17.9% | 14.4% | 16.1% | -37% |
+| Same, reading volatility over 20 days only (the rule until November 2026) | 17.0% | 14.4% | 15.7% | -34% |
+| Managed S&P + fund rule, halves (earlier version, 20 days only) | 16.6% | 11.6% | 14.1% | -31% |
+| Managed S&P only | 14.7% | 15.2% | 15.0% | -50% |
+| Managed Nasdaq only | 18.8% | 19.2% | 19.0% | -43% |
 | SPY buy & hold | 9.9% | 12.9% | 11.4% | -55% |
 
 With the Bitcoin slice, since 2021 only (the period after large institutions arrived):
 
 | Portfolio | A year since 2021 | Worst drawdown |
 |---|---|---|
-| Current plan, 10% Bitcoin | 17.9% | -27% |
-| Same plan without Bitcoin | 16.8% | -23% |
+| Current plan, 10% Bitcoin | 17.6% | -29% |
+| Same plan without Bitcoin | 16.4% | -24% |
 | Bitcoin, simply held | 13.3% | -77% |
-| SPY buy & hold | 13.5% | -24% |
+| SPY buy & hold | 13.6% | -24% |
 
 What this shows, and what it does not:
 
 - Managing exposure improved on simply holding the index in every window tested,
-  including the S&P 500 back to 1960 (about one point a year more, similar worst drop).
+  including the S&P 500 back to 1960 (about one point a year more, similar worst drop;
+  that long test used the 20-day reading alone).
+- **Reading the last 10 days as well is a choice, not an improvement.** The account owner
+  adopted it in November 2026 to miss less of the rebound after a volatile spell. In
+  testing it missed about a quarter less of past rebounds and left long-run returns about
+  the same, with deeper worst drops and a worse 2000-2002. Since 2021 the plan would have
+  earned 17.9% a year without it. See "Relaxing the rule a little" in
+  `research/swing/README.md`.
 - **The Nasdaq part is a bet that large technology companies keep leading.** In 2000-2002
-  the Nasdaq-100 lost 41% a year; the managed version lost 19% a year.
+  the Nasdaq-100 lost 41% a year; the managed version lost 24% a year (19% with the
+  20-day reading alone).
 - **The Bitcoin slice has no cash flows behind it.** Since 2021 Bitcoin returned about what
   the S&P 500 did, with drawdowns three times as deep. `run.py backtest` reports a much
   higher long-run figure for the current plan because Bitcoin rose about 100-fold from

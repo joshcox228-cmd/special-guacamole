@@ -167,6 +167,13 @@ worst drops, a worse worst year (-32% against -28% on SPY), was behind in 1961-1
 2000-2002, and makes more changes. Stepping up at 0.05 is the only version that matches the
 plan almost everywhere, and it only brings the first step forward by a few days.
 
+**Adopted on 2026-11-30:** the account owner chose the calmer of 20 and 10 days for the
+live plan, knowing the above (`Config.managed_fast_lookback = 10`). For the whole plan
+that means 16.1% a year instead of 15.7% since 2003 with a worst drop of 37% instead of
+34%, and 17.6% instead of 17.9% since 2021 (`python brainstorm_qqq.py 10`, `python run.py backtest`).
+`ManagedConfig()` on its own still reads 20 days only, so every other table in this file
+reproduces as written.
+
 ## Limits
 
 - Stock results before 2020 are still flattered, because many companies that vanished

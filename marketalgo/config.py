@@ -34,6 +34,11 @@ class Config:
     # Sleeves managed by volatility: (1x fund, 2x fund, share of the account). See managed.py.
     # Whatever is left over is run by the fund rule.
     managed: tuple = (("SPY", "SSO", 0.30), ("QQQ", "QLD", 0.30))
+    # The managed sleeves read volatility over the last 20 days and over this shorter window, and
+    # use the calmer of the two, so they get back in sooner after a storm. 0 = the 20-day reading
+    # alone (the rule as first tested). The shorter window adds risk, not return: see
+    # "Relaxing the rule a little" in research/swing/README.md.
+    managed_fast_lookback: int = 10
     # Slices that are simply held: (fund to hold, price history used for backtests, share of the account).
     # Bought back to target only when they drift more than `fixed_band` (a quarter) away from it.
     fixed: tuple = (("IBIT", "BTC-USD", 0.10),)
