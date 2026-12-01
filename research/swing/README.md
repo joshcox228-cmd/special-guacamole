@@ -105,6 +105,43 @@ reports. Rules were fixed in advance; 20 positions, 20 bps cost per trade.
 - **It still loses to the S&P 500**, because small stocks as a group trailed the S&P 500
   by about four points a year over this decade and fell further in every sell-off.
 
+## After a storm: does the managed rule miss the rebound? (`reentry_test.py`)
+
+After a volatile month the rule holds less and waits for its 20-day measure to calm down.
+A "storm" below runs from the day the rule cut to 0.65x or less until it was back at 1x.
+
+| | S&P 500 (SPY, 1993-2026) | Nasdaq-100 (QQQ, 1999-2026) |
+|---|---|---|
+| Storms | 15 | 12 |
+| Typical length | 45 trading days | 63 trading days |
+| Holding did better (part of the rebound was missed) | 10: by 3.2% on average, at most 7.4% | 6: by 4.8% on average, at most 10.9% |
+| The rule did better (the fall went on) | 5: by 3.2% on average, at most 12.8% | 6: by 12.8% on average, at most 53.9% |
+| All storms added together, rule minus holding | -15.9% | +48.2% (-5.7% without 1999-2003) |
+
+The same rule with a different memory (return a year after costs, and the worst drop):
+
+| Volatility measured over | SPY 1994-2026 | Worst drop | QQQ 2000-2026 | Worst drop | Changes a year (SPY) |
+|---|---|---|---|---|---|
+| 20 days (the plan) | 13.0% | -59% | 13.8% | -53% | 36 |
+| 10 days | 13.1% | -57% | 13.9% | -58% | 57 |
+| 5 days | 12.5% | -64% | 13.1% | -59% | 94 |
+| 60 days | 13.1% | -50% | 13.0% | -48% | 14 |
+| Exponentially weighted, half-life 10 days | 12.9% | -53% | 13.3% | -48% | 36 |
+| Average absolute move, 20 days | 13.1% | -58% | 14.4% | -51% | 45 |
+| Back in sooner: the calmer of 20 and 10 days | 13.3% | -61% | 14.0% | -61% | 46 |
+| Back in sooner: the calmer of 20 and 5 days | 13.1% | -67% | 13.8% | -63% | 67 |
+| 20 days, but never below 1x | 13.4% | -60% | 11.2% | -83% | 29 |
+| Buy and hold | 10.6% | -55% | 8.2% | -83% | 0 |
+
+- **The rule usually gives up a few percent of the rebound.** That is the price of the cut.
+  On the S&P 500 the cuts alone have not added return; the edge there comes from holding
+  more in calm markets. On the Nasdaq-100 the cuts were worth a great deal (2000-02, 2008, 2022).
+- **Getting back in sooner did not help.** Returns are within a few tenths of a point, the
+  worst drops are deeper and there are more trades. The fastest version was ahead on SPY
+  in 2015-2026 (16.1% against 15.2%) and behind in 1994-2002 (8.3% against 10.0%).
+- **Never cutting below 1x** earned 0.4 points more on SPY with a far worse worst year
+  (-40% against -28%), and on QQQ it lost 2.6 points a year and fell 83%.
+
 ## Limits
 
 - Stock results before 2020 are still flattered, because many companies that vanished
@@ -134,6 +171,7 @@ reports. Rules were fixed in advance; 20 positions, 20 bps cost per trade.
     python final_table2.py               # whole-portfolio comparison
     python brainstorm_qqq.py             # the managed approach on the Nasdaq-100
     python macd_setup.py                 # a MACD / moving-average / RSI setup, last five years
+    python reentry_test.py               # does the managed rule miss rebounds; faster ways back in
     FMP_API_KEY=... python smallcap_data.py   # small-company prices, insider purchases, earnings
     python smallcap_study.py             # insider buying and earnings surprises in small companies
     python -m pytest -q                  # simulator checks
