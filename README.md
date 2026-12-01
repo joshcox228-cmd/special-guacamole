@@ -94,7 +94,8 @@ What this shows, and what it does not:
 aside for them). They are never traded, and the plan runs on the rest of the account.
 `--head-start "SPY:0.95" --head-start-date 2026-12-01` records exposure bought ahead of
 the rule: the sleeve holds at least that much until the rule itself calls for it, and
-from then on the rule is back in charge. It is an override, so the tests do not cover it.
+from then on the rule is back in charge. It is an override of the rule, so the backtest
+figures above do not include it.
 Prices come from Yahoo Finance and are cached in `data/`.
 
 ## Checking your own portfolio
