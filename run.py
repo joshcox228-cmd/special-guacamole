@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Usage:
     python run.py signals [--account N] [--holdings "SPY:10,XLE:50"] [--cash N] [--side "AAPL:2"] [--reserve N] [--rebalance]
+                          [--head-start "SPY:0.95" --head-start-date YYYY-MM-DD]
                                           what to hold right now, and the trades to get there
     python run.py backtest [--refresh] [--offset N] [--ml]   replay the strategy through history
     python run.py portfolio [--file portfolio.csv]           check holdings against written sell rules
@@ -156,7 +157,8 @@ def latest_price(ticker: str) -> float:
 
 
 def run_signals(cfg: Config, with_ml: bool, account: float | None, holdings: dict[str, float],
-                cash: float | None, side: dict[str, float], rebalance: bool = False, reserve: float = 0.0) -> None:
+                cash: float | None, side: dict[str, float], rebalance: bool = False, reserve: float = 0.0,
+                head: dict[str, float] | None = None, head_since: pd.Timestamp | None = None) -> None:
     prices, wide = prepare(cfg, refresh=True)
     today, previous = prices.index[-1], prices.index[-2]
     print(f"\nPLAN CHECK as of the close on {today.date()}")
@@ -165,7 +167,20 @@ def run_signals(cfg: Config, with_ml: bool, account: float | None, holdings: dic
     exposures, changed, managed_funds = {}, [], set()
     for n, (m, share) in enumerate(plan.sleeves(cfg), start=1):
         path = mg.exposure_path(prices[m.index], m)
-        now, before = path.iloc[-1], path.iloc[-2]
+        held_level, note = path["exposure"], None
+        if head and m.index in head:                 # exposure the owner bought ahead of the rule
+            level = head[m.index]
+            in_force, ended = plan.head_start(path["base"], level, head_since)
+            if in_force:
+                held_level = path["exposure"].clip(lower=level)
+                note = (f"   Head start: holding at least {level:.2f}x, bought ahead of the rule on {head_since.date()}. "
+                        f"It ends when the rule itself calls for {level:.2f}x or more.")
+            else:
+                held_level = path["exposure"].where(path.index >= ended, path["exposure"].clip(lower=level))
+                note = (f"   Head start of {level:.2f}x ENDED on {ended.date()}: the rule itself reached that level, "
+                        f"so the rule is back in charge. The --head-start entry for {m.index} can be removed.")
+        now, before = path.iloc[-1].copy(), path.iloc[-2].copy()
+        now["exposure"], before["exposure"] = held_level.iloc[-1], held_level.iloc[-2]
         exposures[m.index] = now["exposure"]
         managed_funds |= {m.index, m.fund2x}
         moved = abs(now["exposure"] - before["exposure"]) > 1e-9
@@ -181,11 +196,14 @@ def run_signals(cfg: Config, with_ml: bool, account: float | None, holdings: dic
             print(f"   Market swings over the last {m.lookback} days: {now['vol']:.1%} a year (target {m.target_vol:.0%}) "
                   f"-> the rule calls for {now['wanted']:.2f}x; holding {now['base']:.2f}x")
         print(f"   Dip-buying boost: {'ON (+%.1fx)' % m.dip_boost if now['dip'] else 'off'}")
+        if note:
+            print(note)
         print(f"   Exposure now {now['exposure']:.2f}x; previous day {before['exposure']:.2f}x -> "
               f"{'CHANGED' if moved else 'no change'}")
         print(f"   = {m.index} {share * parts['index']:.1%}, {m.fund2x} {share * parts['fund2x']:.1%}, "
               f"cash {share * parts['cash']:.1%} of the account")
-        print("   Last trading days: " + ", ".join(f"{d:%b %d} {e:.2f}x" for d, e in path["exposure"].iloc[-6:].items()))
+        print(f"   {'The rule on its own, last trading days' if note else 'Last trading days'}: "
+              + ", ".join(f"{d:%b %d} {e:.2f}x" for d, e in path["exposure"].iloc[-6:].items()))
 
     fixed_funds = {fund for fund, _, _ in cfg.fixed}
     for n, (fund, proxy, share) in enumerate(cfg.fixed, start=len(cfg.managed) + 1):
@@ -363,6 +381,9 @@ def main() -> None:
     s.add_argument("--side", help='long-term positions kept outside the plan, e.g. "AAPL:2,MSFT:1.5"; '
                                   'they are never traded and the plan runs on the rest of the account')
     s.add_argument("--reserve", type=float, default=0.0, help="cash set aside for the long-term pot, also kept out of the plan")
+    s.add_argument("--head-start", help='exposure bought ahead of the rule, e.g. "SPY:0.95,QQQ:0.75": the least a managed '
+                                        "sleeve holds until the rule itself calls for that much")
+    s.add_argument("--head-start-date", help="the day the head start was bought, YYYY-MM-DD (needed with --head-start)")
     s.add_argument("--rebalance", action="store_true", help="line every holding up with its target today")
     for p in (b, s):
         p.add_argument("--ml", action="store_true", help="also run the ML model for comparison")
@@ -373,8 +394,15 @@ def main() -> None:
     if args.command == "backtest":
         run_backtest(Config(offset=args.offset), args.refresh, args.random, args.ml)
     elif args.command == "signals":
+        head = parse_positions(args.head_start)
+        if head and not args.head_start_date:
+            parser.error("--head-start needs --head-start-date")
+        unknown = set(head) - {index for index, _, _ in Config().managed}
+        if unknown:
+            parser.error(f"--head-start only applies to the managed funds; not {', '.join(sorted(unknown))}")
         run_signals(Config(), args.ml, args.account, parse_positions(args.holdings), args.cash,
-                    parse_positions(args.side), args.rebalance, args.reserve)
+                    parse_positions(args.side), args.rebalance, args.reserve,
+                    head, pd.Timestamp(args.head_start_date) if head else None)
     else:
         run_portfolio(args.file, Config())
 

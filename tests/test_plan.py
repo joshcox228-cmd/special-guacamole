@@ -113,3 +113,14 @@ def test_every_sleeve_gets_the_plans_volatility_windows():
     assert Config().managed_fast_lookback == 10
     assert all(m.fast_lookback == 10 and m.lookback == 20 for m, _ in plan.sleeves(Config()))
     assert all(m.fast_lookback == 0 for m, _ in plan.sleeves(Config(managed_fast_lookback=0)))
+
+
+def test_a_head_start_lasts_until_the_rule_catches_up_and_then_ends_for_good():
+    days = pd.bdate_range("2026-12-01", periods=8)
+    base = pd.Series([0.63, 0.63, 0.63, 0.75, 1.25, 1.25, 0.60, 0.60], index=days)
+    since = days[1]
+    assert plan.head_start(base.iloc[:4], 0.95, since) == (True, None)          # the rule is still below it
+    assert plan.head_start(base.iloc[:5], 0.95, since) == (False, days[4])      # the rule reached 1.25
+    assert plan.head_start(base, 0.95, since) == (False, days[4])               # a later fall does not bring it back
+    assert plan.head_start(base, 0.95, days[-1] + pd.Timedelta(days=3)) == (True, None)   # bought after the last close
+    assert plan.head_start(base, 0.75, days[0]) == (False, days[3])             # reaching it exactly counts

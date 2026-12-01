@@ -88,6 +88,16 @@ def review_due(today: pd.Timestamp, previous_day: pd.Timestamp, anchor: pd.Times
     return previous_day < latest <= today
 
 
+def head_start(base: pd.Series, level: float, since: pd.Timestamp) -> tuple[bool, pd.Timestamp | None]:
+    """A head start is exposure the owner bought before the rule called for it. It is a minimum
+    that stays in force until the first close, on or after `since`, at which the rule's own level
+    (`base`, before any dip boost) reaches it. From then on the rule is back in charge for good.
+    Returns (still in force, the day it ended)."""
+    seen = base.loc[since:]
+    reached = seen[seen >= level - 1e-9]
+    return (True, None) if reached.empty else (False, reached.index[0])
+
+
 def exposure_held(holdings: dict[str, float], prices: pd.Series, value: float, mcfg: ManagedConfig,
                   share: float, rule_weight_in_index: float = 0.0) -> float:
     """The exposure a managed sleeve actually carries, as a multiple of its share of the

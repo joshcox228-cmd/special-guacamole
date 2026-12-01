@@ -92,6 +92,9 @@ What this shows, and what it does not:
 
 `--side` lists long-term positions kept outside the plan (and `--reserve` any cash set
 aside for them). They are never traded, and the plan runs on the rest of the account.
+`--head-start "SPY:0.95" --head-start-date 2026-12-01` records exposure bought ahead of
+the rule: the sleeve holds at least that much until the rule itself calls for it, and
+from then on the rule is back in charge. It is an override, so the tests do not cover it.
 Prices come from Yahoo Finance and are cached in `data/`.
 
 ## Checking your own portfolio
