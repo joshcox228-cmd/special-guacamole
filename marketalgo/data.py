@@ -46,12 +46,26 @@ def fetch_history(ticker: str, start: str, retries: int = 4) -> pd.DataFrame:
             frame = pd.DataFrame({
                 "close": result["indicators"]["quote"][0]["close"],
                 "adj": result["indicators"]["adjclose"][0]["adjclose"],
-            }, index=dates, dtype="float64").dropna()
+            }, index=dates, dtype="float64")
+            frame = fill_blank_last_bar(frame, result.get("meta") or {}).dropna()
             return frame[~frame.index.duplicated(keep="last")]
         except Exception as exc:  # network hiccup or rate limit: back off and retry
             last_error = exc
             time.sleep(2 ** attempt)
     raise RuntimeError(f"Could not download {ticker}: {last_error}")
+
+
+def fill_blank_last_bar(frame: pd.DataFrame, meta: dict) -> pd.DataFrame:
+    """Yahoo sometimes leaves the latest daily bar empty for a while in the evening, although the
+    same reply still carries that day's last regular-session price. Use it, so a finished day is
+    not silently dropped. A bar that is empty for any other day is left alone (and dropped)."""
+    price, stamp = meta.get("regularMarketPrice"), meta.get("regularMarketTime")
+    if len(frame) and frame.iloc[-1].isna().any() and price and stamp:
+        day = pd.Timestamp(stamp, unit="s", tz="UTC").tz_convert(NY).tz_localize(None).normalize()
+        if day == frame.index[-1]:
+            frame = frame.copy()
+            frame.iloc[-1] = frame.iloc[-1].fillna(float(price))
+    return frame
 
 
 def fetch_ticker(ticker: str, start: str) -> pd.Series:
